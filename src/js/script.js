@@ -27,6 +27,7 @@ const DOCUMENT_TITLE_PREFIX = 'Estudos de JLBBARCO - ';
 const CSS_LINK_TIMEOUT_MS = 9000;
 const CSS_GATE_TIMEOUT_MS = 12000;
 const CSS_GATE_STYLE_ID = 'study-css-loading-gate';
+const ADSENSE_SCRIPT_ID = 'study-adsense-script';
 let criticalCssPromise = Promise.resolve();
 let cssGateTimeoutId = 0;
 
@@ -411,12 +412,10 @@ function loadAdSenseEarly() {
     const head = document.head;
     if (!head) return;
 
-    if (!document.querySelector('meta[name="google-adsense-account"]')) {
-        const meta = document.createElement('meta');
-        meta.name = 'google-adsense-account';
-        meta.content = ADSENSE_PUBLISHER_ID;
-        head.appendChild(meta);
-    }
+    const publisherId = document
+        .querySelector('meta[name="google-adsense-account"]')
+        ?.content.trim();
+    if (!publisherId) return;
 
     window.adsbygoogle = window.adsbygoogle || [];
 
@@ -425,7 +424,7 @@ function loadAdSenseEarly() {
     const script = document.createElement('script');
     script.id = ADSENSE_SCRIPT_ID;
     script.async = true;
-    script.src = `https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${ADSENSE_PUBLISHER_ID}`;
+    script.src = `https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${publisherId}`;
     script.crossOrigin = 'anonymous';
     head.appendChild(script);
 }
