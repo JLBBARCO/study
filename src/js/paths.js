@@ -137,7 +137,9 @@ function paths() {
     const context = typeof getCurrentSiteContext === 'function' ? getCurrentSiteContext() : null;
     const pathParts = context?.pathParts || [];
     const currentPath = normalizeRoutePath(pathParts.join('/'));
-    const routeCatalogPromise = loadRouteCatalog(caminhoRelativo);
+    const routeCatalogPromise = pathParts.length
+        ? loadRouteCatalog(caminhoRelativo)
+        : Promise.resolve([]);
 
     const homeLink = document.createElement('a');
     homeLink.href = `${caminhoRelativo}index.html`;
