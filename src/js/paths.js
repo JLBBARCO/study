@@ -31,59 +31,7 @@ async function directoryHasIndex(indexUrl) {
     }
 }
 
-async function loadRouteCatalog(basePath) {
-    try {
-        const response = await fetch(`${basePath}manus-routes.json`);
-        if (!response.ok) {
-            return [];
-        }
-
-        const data = await response.json();
-        return Array.isArray(data.routes) ? data.routes : [];
-    } catch {
-        return [];
-    }
-}
-
-function normalizeRoutePath(routePath) {
-    const normalized = String(routePath || '/')
-        .split('?')[0]
-        .replace(/^\/+|\/+$/g, '');
-
-    if (!normalized || normalized === 'index.html') {
-        return '';
-    }
-
-    return normalized.replace(/\/index\.html$/i, '');
-}
-
-function routeHref(routePath, basePath) {
-    const normalized = normalizeRoutePath(routePath);
-    if (!normalized) {
-        return `${basePath}index.html`;
-    }
-
-    return /\.[a-zA-Z0-9]+$/.test(normalized)
-        ? `${basePath}${normalized}`
-        : `${basePath}${normalized}/`;
-}
-
-function directRoutes(routes, parentPath, currentPath) {
-    return routes
-        .filter((route) => {
-            const normalized = normalizeRoutePath(route.path);
-            if (normalized === currentPath) {
-                return false;
-            }
-
-            const lastSlash = normalized.lastIndexOf('/');
-            const routeParent = lastSlash === -1 ? '' : normalized.slice(0, lastSlash);
-            return routeParent === parentPath;
-        })
-        .sort((left, right) => String(left.title).localeCompare(String(right.title), 'pt-BR'));
-}
-
-function createPathSeparator(routes, parentPath, currentPath, basePath) {
+function createPathSeparator() {
     const separator = document.createElement('span');
     separator.className = 'root-path-separator';
 
@@ -92,28 +40,6 @@ function createPathSeparator(routes, parentPath, currentPath, basePath) {
     icon.setAttribute('aria-hidden', 'true');
     separator.appendChild(icon);
 
-    const menuRoutes = directRoutes(routes, parentPath, currentPath);
-    if (!menuRoutes.length) {
-        return separator;
-    }
-
-    separator.classList.add('has-menu');
-    separator.setAttribute('tabindex', '0');
-    separator.setAttribute('aria-label', 'Mostrar páginas diretas');
-
-    const menu = document.createElement('div');
-    menu.className = 'root-path-menu';
-    menu.setAttribute('role', 'menu');
-
-    menuRoutes.forEach((route) => {
-        const link = document.createElement('a');
-        link.href = routeHref(route.path, basePath);
-        link.textContent = route.title || normalizeRoutePath(route.path).split('/').pop();
-        link.setAttribute('role', 'menuitem');
-        menu.appendChild(link);
-    });
-
-    separator.appendChild(menu);
     return separator;
 }
 
@@ -136,10 +62,6 @@ function paths() {
     rootPaths.className = 'root-paths';
     const context = typeof getCurrentSiteContext === 'function' ? getCurrentSiteContext() : null;
     const pathParts = context?.pathParts || [];
-    const currentPath = normalizeRoutePath(pathParts.join('/'));
-    const routeCatalogPromise = pathParts.length
-        ? loadRouteCatalog(caminhoRelativo)
-        : Promise.resolve([]);
 
     const homeLink = document.createElement('a');
     homeLink.href = `${caminhoRelativo}index.html`;
@@ -162,14 +84,10 @@ function paths() {
         }));
     });
 
-    Promise.all([Promise.all(pathChecks), routeCatalogPromise]).then(([checkedPaths, routes]) => {
-        let parentPath = '';
+    Promise.all(pathChecks).then((checkedPaths) => {
         checkedPaths.forEach(({ part, decodedPart, indexPath, hasIndex }) => {
-            const segmentPath = normalizeRoutePath(`${parentPath}/${decodedPart}`);
             if (hasIndex) {
-                rootPaths.appendChild(
-                    createPathSeparator(routes, parentPath, currentPath, caminhoRelativo),
-                );
+                rootPaths.appendChild(createPathSeparator());
 
                 const link = document.createElement('a');
                 link.href = indexPath;
@@ -178,8 +96,6 @@ function paths() {
                 link.textContent = decodedPart;
                 rootPaths.appendChild(link);
             }
-
-            parentPath = segmentPath;
         });
 
         if (typeof pathNames === 'function') {
